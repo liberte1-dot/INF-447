@@ -2,6 +2,8 @@ import string
 from dataclasses import dataclass
 import re
 
+
+
 TOKEN_SPEC = [
     ('COMMENT', r'#[^\n]*'),
     ('NUM',     r'[0-9]+(?:\.[0-9]+)?'),
@@ -18,7 +20,7 @@ TOKEN_SPEC = [
     ('ERROR',   r'.'),
 ]
 
-MASTER = re.compile('|'.join(f'(?P<{n}>{p})' for n, p in TOKEN_SPEC))
+MASTER = re.compile('|'.join(f'(?P<{nom}>{motif})' for nom, motif in TOKEN_SPEC))
 
 DIGITS = '0123456789'
 letters = string.ascii_letters + '_'
@@ -47,6 +49,7 @@ class LexError(Exception) :
 def kinds(tokens) :
     return [t.kind for t in tokens]
 
+# etape 2)
 def lex(src) :
     """ cette fonction prend un texte en entree et retourne la liste des tokens
     de tous les elements dans ce texte """
@@ -148,7 +151,70 @@ def lexer(src) :
         i = m.end()                   # le doigt avance de la longueur du lexème
     return tokens
 
+def iter_tokens(src, with_eof=False):
+    i, line, line_start = 0, 1, 0
+    while i < len(src):
+        m = MASTER.match(src, i)
+        kind, text = m.lastgroup, m.group()
+        col = i - line_start + 1
+        if kind == 'NEWLINE':
+            line += 1
+            line_start = m.end()
+        elif kind in ('SKIP', 'COMMENT'):
+            pass
+        elif kind == 'ERROR':
+            raise LexError(f"caractère illégal {text!r} (ligne {line}, colonne {col})")
+        else:
+            if kind == 'ID' and text in KEYWORDS:
+                kind = text.upper()
+            yield Token(kind, text, line, col)      # <- yield au lieu de append
+        i = m.end()
+    if with_eof:
+        yield Token('EOF', '', line, len(src) - line_start + 1)
 
+def lex(src):                   # les assert des étapes 2 à 7 restent valables
+    return list(iter_tokens(src))
+
+class SymbolTable:
+    def __init__(self):
+        self.index = {}
+
+    def intern(self, name):
+        return self.index.setdefault(name, len(self.index))
+    
+class TokenStream:
+    def __init__(self, src, symbols):
+        self._gen = iter_tokens(src, with_eof=True)
+        self._symbols = symbols
+        self._buffer = None        # jeton lu d'avance par peek()
+        self._eof = None           # mémorise EOF une fois atteint
+
+    def _fetch(self):
+        if self._eof is not None:
+            return self._eof
+        tok = next(self._gen)
+        if tok.kind == 'ID':
+            tok.attr = self._symbols.intern(tok.text)
+        elif tok.kind == 'EOF':
+            self._eof = tok
+        return tok
+
+    def peek(self):
+        if self._buffer is None:
+            self._buffer = self._fetch()
+        return self._buffer
+
+    def next(self):
+        tok = self.peek()
+        self._buffer = None
+        return tok
+    
+def somme(ts):
+    total = float(ts.next().text)
+    while ts.peek().kind == 'PLUS':
+        ts.next()
+    total += float(ts.next().text)
+    return total
 
 if __name__ == "__main__" :
     # etape 1)
@@ -193,7 +259,11 @@ if __name__ == "__main__" :
     #     pass
     
     
-    
+    assert somme(TokenStream('1 + 2 + 3.5', SymbolTable())) == 6.5
+    ts = TokenStream('x = x + y', SymbolTable())
+    toks = [ts.next() for _ in range(5)]
+    assert [t.attr for t in toks if t.kind == 'ID'] == [0, 0, 1]
+    assert ts.next().kind == 'EOF'
     
     
     
