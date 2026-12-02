@@ -104,6 +104,11 @@ def lex(src) :
     return tokens
 
 
+# Lexeur avec le module re
+def lexer(src) :
+    """Implementation du """
+
+
 
 if __name__ == "__main__" :
     lexeme1 = Token('NUM', '42')
@@ -125,3 +130,25 @@ if __name__ == "__main__" :
     assert kinds(lex('letter')) == ['ID']
     assert kinds(lex("x1 _tmp")) == ['ID', 'ID']
     assert kinds(lex('(a+b)*2')) == ['LPAREN', 'ID', 'PLUS', 'ID', 'RPAREN', 'STAR', 'NUM']
+    
+    # etape 5
+    assert [t.text for t in lex('3.14 + 2')] == ['3.14', '+', '2']
+    assert kinds(lex('7 # note\n8')) == ['NUM', 'NUM']
+    
+    # Etape 6
+    t = lex('let x\n y')
+    print(t)
+    # assert (t[2].line, t[2].col) == (2, 3) # va lever une exception
+    
+    # try:
+    #     lex('3 $ 4')
+    #     assert False
+    # except LexError as e:
+    #     assert 'ligne 1, colonne 3' in str(e)
+    # try:
+    #     lex('3.')
+    #     assert False
+    # except LexError:
+    #     pass
+    
+    
