@@ -2,6 +2,24 @@ import string
 from dataclasses import dataclass
 import re
 
+TOKEN_SPEC = [
+    ('COMMENT', r'#[^\n]*'),
+    ('NUM',     r'[0-9]+(?:\.[0-9]+)?'),
+    ('ID',      r'[A-Za-z_][A-Za-z0-9_]*'),
+    ('PLUS',    r'\+'),
+    ('MINUS',   r'-'),
+    ('STAR',    r'\*'),
+    ('SLASH',   r'/'),
+    ('ASSIGN',  r'='),
+    ('LPAREN',  r'\('),
+    ('RPAREN',  r'\)'),
+    ('NEWLINE', r'\n'),
+    ('SKIP',    r'[ \t\r]+'),
+    ('ERROR',   r'.'),
+]
+
+MASTER = re.compile('|'.join(f'(?P<{n}>{p})' for n, p in TOKEN_SPEC))
+
 DIGITS = '0123456789'
 letters = string.ascii_letters + '_'
 KEYWORDS = {'let', 'print'}
@@ -41,7 +59,7 @@ def lex(src) :
     i, line, col = 0, 1, 1
     
     
-    # Etape de parcour etreconnaissance des mots
+    # Etape de parcour et reconnaissance des mots
     while i < len(src) :
         c = src[i]
     
@@ -59,10 +77,10 @@ def lex(src) :
         # 3) ignorer les commentaires 
         elif (c == '#') :
             # tant qu'on a pas atteint la fin de la chaine et que nous sommes sur le commentaire (c != '\n')
-            while (i < len(src) and c != '\n') :
+            while (i < len(src) and src[i] != '\n') :
                 i += 1
                 col += 1
-                c = src[i]
+            
                 
         # 4) Extraction des nombres (entiers et decimaux)
         elif (c in DIGITS) :
@@ -104,13 +122,36 @@ def lex(src) :
     return tokens
 
 
+# etape 7)
 # Lexeur avec le module re
 def lexer(src) :
-    """Implementation du """
+    """Implementation du lexer en utilisant les expressions regulieres"""
+    tokens, i = [], 0
+    line, line_start = 1, 0           # line_start = index du 1er caractère de la ligne
+    while i < len(src):
+        m = MASTER.match(src, i)      # reconnaissance exactement en i
+        kind, text = m.lastgroup, m.group()
+        col = i - line_start + 1      # colonne (1-based)
+
+        if kind == 'NEWLINE':
+            line += 1
+            line_start = m.end()
+        elif kind in ('SKIP', 'COMMENT'):
+            pass                      # ignorés : aucun jeton
+        elif kind == 'ERROR':
+            raise LexError(f"caractère illégal {text!r} (ligne {line}, colonne {col})")
+        else:
+            if kind == 'ID' and text in KEYWORDS:
+                kind = text.upper()   # 'let' -> 'LET'
+            tokens.append(Token(kind, text, line, col))
+
+        i = m.end()                   # le doigt avance de la longueur du lexème
+    return tokens
 
 
 
 if __name__ == "__main__" :
+    # etape 1)
     lexeme1 = Token('NUM', '42')
     print(lexeme1.kind, lexeme1.text, lexeme1.line, lexeme1.col, lexeme1.attr)
     print(letters)
@@ -123,7 +164,7 @@ if __name__ == "__main__" :
     print(string.digits)
     print("---"*20)
     
-    # 2) 
+    # 2-4) 
     assert kinds(lex('12 7 305')) == ['NUM', 'NUM', 'NUM']
     assert [t.text for t in lex('12 7 305')] == ['12', '7', '305']
     assert kinds(lex("let x")) == ["LET", "ID"]
@@ -150,5 +191,16 @@ if __name__ == "__main__" :
     #     assert False
     # except LexError:
     #     pass
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
     
