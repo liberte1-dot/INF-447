@@ -142,7 +142,7 @@ def lexer(src) :
         elif kind in ('SKIP', 'COMMENT'):
             pass                      # ignorés : aucun jeton
         elif kind == 'ERROR':
-            raise LexError(f"caractère illégal {text!r} (ligne {line}, colonne {col})")
+            raise LexError(f"caractere illegal {text!r} (ligne {line}, colonne {col})")
         else:
             if kind == 'ID' and text in KEYWORDS:
                 kind = text.upper()   # 'let' -> 'LET'
@@ -152,6 +152,7 @@ def lexer(src) :
     return tokens
 
 def iter_tokens(src, with_eof=False):
+    """Fonction qui me recupere mes expressions regulieres et extrait mes tokens"""
     i, line, line_start = 0, 1, 0
     while i < len(src):
         m = MASTER.match(src, i)
@@ -163,11 +164,11 @@ def iter_tokens(src, with_eof=False):
         elif kind in ('SKIP', 'COMMENT'):
             pass
         elif kind == 'ERROR':
-            raise LexError(f"caractère illégal {text!r} (ligne {line}, colonne {col})")
+            raise LexError(f"caractere illegal {text!r} (ligne {line}, colonne {col})")
         else:
             if kind == 'ID' and text in KEYWORDS:
                 kind = text.upper()
-            yield Token(kind, text, line, col)      # <- yield au lieu de append
+            yield Token(kind, text, line, col)      # yield au lieu de append
         i = m.end()
     if with_eof:
         yield Token('EOF', '', line, len(src) - line_start + 1)
@@ -176,6 +177,7 @@ def lex(src):                   # les assert des étapes 2 à 7 restent valables
     return list(iter_tokens(src))
 
 class SymbolTable:
+    """Pour ma table de symbole"""
     def __init__(self):
         self.index = {}
 
@@ -232,7 +234,7 @@ if __name__ == "__main__" :
     print(string.digits)
     print("---"*20)
     
-    # 2-4) 
+    #etape 2-4) 
     assert kinds(lex('12 7 305')) == ['NUM', 'NUM', 'NUM']
     assert [t.text for t in lex('12 7 305')] == ['12', '7', '305']
     assert kinds(lex("let x")) == ["LET", "ID"]
@@ -260,7 +262,7 @@ if __name__ == "__main__" :
     # except LexError:
     #     pass
     
-    
+    # etape 8)
     # assert somme(TokenStream('1 + 2 + 3.5', SymbolTable())) == 6.5
     ts = TokenStream('x = x + y', SymbolTable())
     toks = [ts.next() for _ in range(5)]
